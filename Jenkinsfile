@@ -2,33 +2,12 @@ pipeline {
     agent any
 
     environment {
-        REPO_URL = "https://github.com/azdn949/python-app.git"
-        REPO_DIR = "${WORKSPACE}/python-app"  // Use Jenkins workspace directory
-        BRANCH_NAME = "main"
+        REPO_DIR = "${WORKSPACE}"
         RUN_TESTS = "true"
         PYTHON_VERSION = "python3"
     }
 
     stages {
-        stage('Checkout Code') {
-            steps {
-                script {
-                    echo "Cloning branch: ${BRANCH_NAME} from ${REPO_URL}"
-                    sh """
-                        if [ -d "${REPO_DIR}/.git" ]; then
-                            cd ${REPO_DIR}
-                            git reset --hard
-                            git checkout ${BRANCH_NAME}
-                            git pull origin ${BRANCH_NAME}
-                        else
-                            rm -rf ${REPO_DIR}
-                            git clone --branch ${BRANCH_NAME} ${REPO_URL} ${REPO_DIR}
-                        fi
-                    """
-                }
-            }
-        }
-
         stage('Install Dependencies') {
             steps {
                 script {
@@ -83,7 +62,7 @@ pipeline {
 
     post {
         always {
-            junit allowEmptyResults: true, testResults: 'python-app/reports/test-results.xml'
+            archiveArtifacts artifacts: 'reports/test-results.xml', allowEmptyArchive: true
         }
         success {
             echo "Pipeline executed successfully!"
