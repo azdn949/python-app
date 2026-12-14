@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        REPO_URL = "https://github.com/azdn949/python-app.git"
+        REPO_URL = "http://git-server:3000/max/python-app.git"
         REPO_DIR = "${WORKSPACE}/python-app"  // Use Jenkins workspace directory
         BRANCH_NAME = "main"
         RUN_TESTS = "true"
@@ -10,23 +10,24 @@ pipeline {
     }
 
     stages {
-        // stage('Checkout Code') {
-        //     steps {
-        //         script {
-        //             echo "Cloning branch: ${BRANCH_NAME} from ${REPO_URL}"
-        //             sh """
-        //                 if [ -d "${REPO_DIR}" ]; then
-        //                     cd ${REPO_DIR}
-        //                     git reset --hard
-        //                     git checkout ${BRANCH_NAME}
-        //                     git pull origin ${BRANCH_NAME}
-        //                 else
-        //                     git clone --branch ${BRANCH_NAME} ${REPO_URL} ${REPO_DIR}
-        //                 fi
-        //             """
-        //         }
-        //     }
-        // }
+        stage('Checkout Code') {
+            steps {
+                script {
+                    echo "Cloning branch: ${BRANCH_NAME} from ${REPO_URL}"
+                    sh """
+                        if [ -d "${REPO_DIR}/.git" ]; then
+                            cd ${REPO_DIR}
+                            git reset --hard
+                            git checkout ${BRANCH_NAME}
+                            git pull origin ${BRANCH_NAME}
+                        else
+                            rm -rf ${REPO_DIR}
+                            git clone --branch ${BRANCH_NAME} ${REPO_URL} ${REPO_DIR}
+                        fi
+                    """
+                }
+            }
+        }
 
         stage('Install Dependencies') {
             steps {
@@ -81,6 +82,9 @@ pipeline {
     }
 
     post {
+        always {
+            junit allowEmptyResults: true, testResults: 'python-app/reports/test-results.xml'
+        }
         success {
             echo "Pipeline executed successfully!"
         }
